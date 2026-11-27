@@ -102,7 +102,7 @@ def test_read_user_me(client):
         "/api/v1/auth/register",
         json={
             "email": "me@example.com",
-            "password": "secretpassword",
+            "password": "SecretPassword123!",
             "organization_name": "Me Corp"
         }
     )
@@ -110,7 +110,7 @@ def test_read_user_me(client):
         "/api/v1/auth/login",
         data={
             "username": "me@example.com",
-            "password": "secretpassword"
+            "password": "SecretPassword123!"
         }
     )
     token = login_response.json()["access_token"]
@@ -133,7 +133,7 @@ def test_tenant_isolation(client):
         "/api/v1/auth/register",
         json={
             "email": "admin@tenant-a.com",
-            "password": "tenantApassword",
+            "password": "TenantAPassword123!",
             "organization_name": "Tenant A Corp"
         }
     )
@@ -142,7 +142,7 @@ def test_tenant_isolation(client):
         "/api/v1/auth/register",
         json={
             "email": "admin@tenant-b.com",
-            "password": "tenantBpassword",
+            "password": "TenantBPassword123!",
             "organization_name": "Tenant B Corp"
         }
     )
@@ -150,14 +150,14 @@ def test_tenant_isolation(client):
     # Login to A
     login_a = client.post(
         "/api/v1/auth/login",
-        data={"username": "admin@tenant-a.com", "password": "tenantApassword"}
+        data={"username": "admin@tenant-a.com", "password": "TenantAPassword123!"}
     )
     token_a = login_a.json()["access_token"]
 
     # Login to B
     login_b = client.post(
         "/api/v1/auth/login",
-        data={"username": "admin@tenant-b.com", "password": "tenantBpassword"}
+        data={"username": "admin@tenant-b.com", "password": "TenantBPassword123!"}
     )
     token_b = login_b.json()["access_token"]
 
