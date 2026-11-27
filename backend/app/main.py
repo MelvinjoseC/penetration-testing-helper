@@ -7,6 +7,7 @@ from app.api.scans import router as scans_router
 from app.api.findings import router as findings_router
 from app.api.reports import router as reports_router
 from app.api.audit import router as audit_router
+from app.core.rate_limit import RateLimitMiddleware
 
 from contextlib import asynccontextmanager
 
@@ -59,6 +60,8 @@ if settings.BACKEND_CORS_ORIGINS:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+app.add_middleware(RateLimitMiddleware)
 
 app.include_router(auth_router, prefix=settings.API_V1_STR)
 app.include_router(engagements_router, prefix=settings.API_V1_STR)
