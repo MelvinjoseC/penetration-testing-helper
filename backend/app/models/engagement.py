@@ -25,6 +25,7 @@ class Engagement(Base, TimeStampedUUIDModel):
         nullable=False
     )
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    tags: Mapped[Optional[List[str]]] = mapped_column(JSON, default=list, nullable=True)
 
     # Relationships
     scopes: Mapped[List["Scope"]] = relationship(

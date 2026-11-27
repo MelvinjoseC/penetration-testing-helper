@@ -69,6 +69,7 @@ class EngagementBase(BaseModel):
     company: str = Field(..., min_length=1, max_length=255)
     description: Optional[str] = Field(None, max_length=1000)
     authorization_reference: str = Field(..., min_length=1, max_length=255, description="Written authorization ticket or reference")
+    tags: Optional[List[str]] = Field(default_factory=list, description="Categorization tags")
     start_date: Optional[datetime] = None
     end_date: Optional[datetime] = None
 
@@ -80,6 +81,7 @@ class EngagementUpdate(BaseModel):
     company: Optional[str] = Field(None, min_length=1, max_length=255)
     description: Optional[str] = Field(None, max_length=1000)
     authorization_reference: Optional[str] = Field(None, min_length=1, max_length=255)
+    tags: Optional[List[str]] = None
     status: Optional[str] = Field(None, description="active, archived, completed")
     start_date: Optional[datetime] = None
     end_date: Optional[datetime] = None

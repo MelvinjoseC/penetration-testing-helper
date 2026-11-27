@@ -1,5 +1,5 @@
 import uuid
-from typing import List, Any
+from typing import List, Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from app.core.database import get_db
@@ -34,6 +34,7 @@ def create_engagement(
         company=engagement_in.company,
         description=engagement_in.description,
         authorization_reference=engagement_in.authorization_reference,
+        tags=engagement_in.tags or [],
         start_date=engagement_in.start_date,
         end_date=engagement_in.end_date,
         created_by_id=current_user.id,
@@ -59,15 +60,20 @@ def create_engagement(
 
 @router.get("", response_model=List[EngagementResponse])
 def list_engagements(
+    tag: Optional[str] = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ) -> Any:
     """
-    List all active engagements for the tenant organization.
+    List all active engagements for the tenant organization, optionally filtered by tag.
     """
-    engagements = db.query(Engagement).filter(
+    query = db.query(Engagement).filter(
         Engagement.organization_id == current_user.organization_id
-    ).all()
+    )
+    engagements = query.all()
+    if tag:
+        engagements = [e for e in engagements if e.tags and tag in e.tags]
+    return engagements
     return engagements
 
 @router.get("/{id}", response_model=EngagementResponse)
