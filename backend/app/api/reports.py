@@ -10,6 +10,7 @@ from app.auth.deps import get_current_user
 from app.models.user import User
 from app.models.engagement import Engagement
 from app.models.scan import Finding
+from app.core.ai_summary import generate_ai_executive_prompt
 
 def esc(val: Any) -> str:
     return html.escape(str(val)) if val is not None else ""
@@ -392,3 +393,27 @@ def generate_report(
         media_type="text/html",
         headers={"Content-Disposition": f'attachment; filename="report-{engagement.id}.html"'}
     )
+
+@router.get("/engagements/{engagement_id}/ai-prompt")
+def get_ai_executive_prompt(
+    engagement_id: uuid.UUID,
+    *,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+) -> Any:
+    """
+    Generate an AI executive briefing prompt and structured telemetry for LLM analysis.
+    """
+    engagement = db.query(Engagement).filter(
+        Engagement.id == engagement_id,
+        Engagement.organization_id == current_user.organization_id
+    ).first()
+
+    if not engagement:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Engagement not found."
+        )
+
+    findings = db.query(Finding).filter(Finding.engagement_id == engagement.id).all()
+    return generate_ai_executive_prompt(engagement, findings)
