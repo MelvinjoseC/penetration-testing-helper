@@ -9,6 +9,7 @@ import Engagements from './pages/Engagements';
 import ScanDetails from './pages/ScanDetails';
 import FindingDetails from './pages/FindingDetails';
 import AuditLogs from './pages/AuditLogs';
+import TeamSettings from './pages/TeamSettings';
 
 export default function App() {
   const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
@@ -194,6 +195,7 @@ export default function App() {
               <Route path="/scans" element={<ScanDetails />} />
               <Route path="/findings/:id" element={<FindingDetails />} />
               <Route path="/audit-logs" element={<AuditLogs />} />
+              <Route path="/team" element={<TeamSettings />} />
             </Routes>
           </main>
         </div>
