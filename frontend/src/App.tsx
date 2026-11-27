@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { HashRouter, Routes, Route, Link } from 'react-router-dom';
-import { Shield, LayoutDashboard, Target, ListCollapse, FileText, LogOut } from 'lucide-react';
+import { Shield } from 'lucide-react';
+import { ThemeProvider } from './context/ThemeContext';
+import { Navigation } from './components/Navigation';
 
 import Dashboard from './pages/Dashboard';
 import Engagements from './pages/Engagements';
@@ -179,73 +181,23 @@ export default function App() {
   }
 
   return (
-    <HashRouter>
-      <div className="min-h-screen bg-gray-950 text-gray-100 flex flex-col md:flex-row">
-        {/* Sidebar Nav */}
-        <aside className="w-full md:w-64 bg-gray-900 border-r border-gray-800 p-6 flex flex-col justify-between">
-          <div className="space-y-6">
-            <div className="flex items-center space-x-3 mb-6">
-              <Shield className="w-8 h-8 text-blue-500" />
-              <div>
-                <p className="font-bold text-sm tracking-tight text-white">ORCHESTRATOR</p>
-                <span className="text-[10px] bg-blue-950 text-blue-400 font-bold px-1.5 py-0.5 rounded border border-blue-900">
-                  MVP VER.
-                </span>
-              </div>
-            </div>
+    <ThemeProvider>
+      <HashRouter>
+        <div className="min-h-screen bg-gray-950 text-gray-100 flex flex-col md:flex-row">
+          <Navigation onLogout={handleLogout} />
 
-            <nav className="space-y-1">
-              <Link
-                to="/"
-                className="flex items-center space-x-3 px-3 py-2 rounded text-sm font-medium hover:bg-gray-800 transition"
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span>Dashboard</span>
-              </Link>
-              <Link
-                to="/engagements"
-                className="flex items-center space-x-3 px-3 py-2 rounded text-sm font-medium hover:bg-gray-800 transition"
-              >
-                <Target className="w-4 h-4" />
-                <span>Engagements</span>
-              </Link>
-              <Link
-                to="/scans"
-                className="flex items-center space-x-3 px-3 py-2 rounded text-sm font-medium hover:bg-gray-800 transition"
-              >
-                <ListCollapse className="w-4 h-4" />
-                <span>Scan Pipeline</span>
-              </Link>
-              <Link
-                to="/audit-logs"
-                className="flex items-center space-x-3 px-3 py-2 rounded text-sm font-medium hover:bg-gray-800 transition"
-              >
-                <FileText className="w-4 h-4" />
-                <span>Audit Logs</span>
-              </Link>
-            </nav>
-          </div>
-
-          <button
-            onClick={handleLogout}
-            className="flex items-center space-x-3 px-3 py-2 text-gray-400 hover:text-white rounded text-sm font-medium hover:bg-gray-800/60 transition mt-6"
-          >
-            <LogOut className="w-4 h-4" />
-            <span>Sign Out</span>
-          </button>
-        </aside>
-
-        {/* Content Panel */}
-        <main className="flex-1 p-6 md:p-8 overflow-y-auto">
-          <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/engagements" element={<Engagements />} />
-            <Route path="/scans" element={<ScanDetails />} />
-            <Route path="/findings/:id" element={<FindingDetails />} />
-            <Route path="/audit-logs" element={<AuditLogs />} />
-          </Routes>
-        </main>
-      </div>
-    </HashRouter>
+          {/* Content Panel */}
+          <main className="flex-1 p-6 md:p-8 overflow-y-auto">
+            <Routes>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/engagements" element={<Engagements />} />
+              <Route path="/scans" element={<ScanDetails />} />
+              <Route path="/findings/:id" element={<FindingDetails />} />
+              <Route path="/audit-logs" element={<AuditLogs />} />
+            </Routes>
+          </main>
+        </div>
+      </HashRouter>
+    </ThemeProvider>
   );
 }
