@@ -17,6 +17,22 @@ LOOPBACK_NETWORKS = [
     ipaddress.ip_network("0.0.0.0/8"),            # Current network
 ]
 
+# RFC 6890 / IANA Special-Purpose IP Addresses and Bogon Ranges
+BOGON_AND_RESERVED_NETWORKS = [
+    ipaddress.ip_network("0.0.0.0/8"),            # "This host on this network"
+    ipaddress.ip_network("100.64.0.0/10"),        # Shared Address Space (Carrier-grade NAT)
+    ipaddress.ip_network("192.0.0.0/24"),         # IETF Protocol Assignments
+    ipaddress.ip_network("192.0.2.0/24"),         # TEST-NET-1 (Documentation)
+    ipaddress.ip_network("198.18.0.0/15"),        # Network Interconnect Device Benchmark
+    ipaddress.ip_network("198.51.100.0/24"),      # TEST-NET-2 (Documentation)
+    ipaddress.ip_network("203.0.113.0/24"),       # TEST-NET-3 (Documentation)
+    ipaddress.ip_network("240.0.0.0/4"),          # Reserved for Future Use
+    ipaddress.ip_network("255.255.255.255/32"),   # Limited Broadcast
+    ipaddress.ip_network("100::/64"),             # Discard-Only Prefix (IPv6)
+    ipaddress.ip_network("2001:db8::/32"),        # IPv6 Documentation
+    ipaddress.ip_network("fc00::/7"),             # IPv6 Unique Local Address (ULA)
+]
+
 def is_cloud_metadata(ip_str: str) -> bool:
     """
     Checks if an IP address points to dangerous cloud instance metadata services
@@ -85,10 +101,21 @@ def match_ip_or_cidr(pattern: str, ip_str: str) -> bool:
     except ValueError:
         return False
 
+def is_bogon_or_reserved(ip_str: str) -> bool:
+    """
+    Checks if an IP address belongs to IANA reserved/bogon/documentation ranges (RFC 6890).
+    """
+    try:
+        ip = ipaddress.ip_address(ip_str)
+        return any(ip in net for net in BOGON_AND_RESERVED_NETWORKS)
+    except ValueError:
+        return False
+
 def parse_target(target: str) -> Tuple[str, Optional[int], Optional[str]]:
     """
     Parses a target string (which could be a URL, IP, hostname, or CIDR)
     into a host/ip, optional port, and optional path prefix.
+    Supports IPv6 bracket syntax [2001:db8::1]:8080.
     """
     target = target.strip()
     if "://" in target:
@@ -97,13 +124,23 @@ def parse_target(target: str) -> Tuple[str, Optional[int], Optional[str]]:
         port = parsed.port
         path = parsed.path
         return host, port, path
-    
-    # Try parsing host:port
-    if ":" in target and not target.endswith("]"):  # Handle IPv6 brackets vs ports
+
+    # Handle IPv6 bracket format with port: [::1]:8080
+    if target.startswith("[") and "]" in target:
+        close_idx = target.find("]")
+        host = target[1:close_idx]
+        remainder = target[close_idx + 1:]
+        port = None
+        if remainder.startswith(":") and remainder[1:].isdigit():
+            port = int(remainder[1:])
+        return host, port, None
+
+    # Try parsing host:port (IPv4 or hostname)
+    if ":" in target and not target.endswith("]"):
         parts = target.split(":")
         if len(parts) == 2 and parts[1].isdigit():
             return parts[0], int(parts[1]), None
-            
+
     return target, None, None
 
 def matches_rule(

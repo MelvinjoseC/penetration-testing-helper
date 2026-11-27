@@ -94,3 +94,20 @@ def test_scope_blocks_cloud_metadata():
     with patch("socket.getaddrinfo", side_effect=dns_resolve_meta):
         assert ScopeService.is_allowed("metadata.mycompany.com", scope_rules) is False
 
+def test_scope_ipv6_cidr_and_brackets():
+    from app.core.scope import parse_target, is_bogon_or_reserved
+    host, port, path = parse_target("[2001:db8::1]:8443")
+    assert host == "2001:db8::1"
+    assert port == 8443
+
+    assert is_bogon_or_reserved("198.51.100.1") is True
+    assert is_bogon_or_reserved("2001:db8::1") is True
+    assert is_bogon_or_reserved("8.8.8.8") is False
+
+    scope_rules = [
+        Scope(type="cidr", pattern="2001:db8::/32", is_excluded=False),
+        Scope(type="cidr", pattern="2001:db8:dead::/48", is_excluded=True)
+    ]
+    assert ScopeService.is_allowed("2001:db8::1", scope_rules) is True
+    assert ScopeService.is_allowed("2001:db8:dead::5", scope_rules) is False
+
