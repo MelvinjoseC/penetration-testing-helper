@@ -7,7 +7,7 @@ from app.auth.deps import get_current_user, require_operator
 from app.models.user import User
 from app.models.engagement import Engagement
 from app.models.scan import Finding
-from app.schemas.models import FindingResponse, FindingUpdate
+from app.schemas.models import FindingResponse, FindingUpdate, FindingBulkTriageRequest, FindingBulkTriageResponse
 from app.core.audit import log_event
 
 router = APIRouter(prefix="/findings", tags=["Findings"])
@@ -121,3 +121,46 @@ def update_finding(
         )
 
     return finding
+
+@router.post("/bulk-triage", response_model=FindingBulkTriageResponse)
+def bulk_triage_findings(
+    payload: FindingBulkTriageRequest,
+    *,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_operator),
+    request: Request
+) -> Any:
+    """
+    Bulk update status and remediation of multiple findings belonging to the organization.
+    """
+    findings = db.query(Finding).join(Engagement).filter(
+        Finding.id.in_(payload.finding_ids),
+        Engagement.organization_id == current_user.organization_id
+    ).all()
+
+    ip_address = request.client.host if request.client else None
+    updated_ids = []
+
+    for f in findings:
+        f.status = payload.status
+        if payload.remediation:
+            f.remediation = payload.remediation
+        db.add(f)
+        updated_ids.append(f.id)
+
+        log_event(
+            db=db,
+            organization_id=current_user.organization_id,
+            user_id=current_user.id,
+            action="FINDING_BULK_TRIAGE",
+            target=str(f.id),
+            ip_address=ip_address,
+            user_agent=request.headers.get("user-agent"),
+            details={"new_status": payload.status}
+        )
+
+    db.commit()
+    return FindingBulkTriageResponse(
+        updated_count=len(updated_ids),
+        finding_ids=updated_ids
+    )

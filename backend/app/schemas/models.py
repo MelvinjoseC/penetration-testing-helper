@@ -160,6 +160,23 @@ class FindingUpdate(BaseModel):
                 raise ValueError(f"Invalid severity '{v}'. Allowed: {', '.join(sorted(valid_severities))}")
         return v
 
+class FindingBulkTriageRequest(BaseModel):
+    finding_ids: List[uuid.UUID] = Field(..., min_length=1)
+    status: str = Field(..., description="New, Confirmed, False Positive, Resolved, Risk Accepted")
+    remediation: Optional[str] = None
+
+    @field_validator("status")
+    @classmethod
+    def validate_status(cls, v: str) -> str:
+        valid_statuses = {"New", "Confirmed", "False Positive", "Resolved", "Risk Accepted"}
+        if v not in valid_statuses:
+            raise ValueError(f"Invalid status '{v}'. Allowed: {', '.join(sorted(valid_statuses))}")
+        return v
+
+class FindingBulkTriageResponse(BaseModel):
+    updated_count: int
+    finding_ids: List[uuid.UUID]
+
 class FindingResponse(BaseModel):
     id: uuid.UUID
     engagement_id: uuid.UUID
