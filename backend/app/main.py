@@ -8,6 +8,7 @@ from app.api.findings import router as findings_router
 from app.api.reports import router as reports_router
 from app.api.audit import router as audit_router
 from app.api.webhooks import router as webhooks_router
+from app.api.organizations import router as organizations_router
 from app.core.rate_limit import RateLimitMiddleware
 from app.core.middleware import SecurityHeadersAndTracingMiddleware
 
@@ -73,6 +74,7 @@ app.include_router(findings_router, prefix=settings.API_V1_STR)
 app.include_router(reports_router, prefix=settings.API_V1_STR)
 app.include_router(audit_router, prefix=settings.API_V1_STR)
 app.include_router(webhooks_router, prefix=settings.API_V1_STR)
+app.include_router(organizations_router, prefix=settings.API_V1_STR)
 
 @app.get("/health", tags=["Health"])
 def health_check():
