@@ -12,35 +12,36 @@ from contextlib import asynccontextmanager
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Auto-seed default developer credentials for easy testing
-    from app.core.database import SessionLocal
-    from app.models.user import User, Organization
-    from app.auth.security import get_password_hash
-    
-    db = SessionLocal()
-    try:
-        if not db.query(User).filter(User.email == "admin@local.test").first():
-            org = db.query(Organization).filter(Organization.name == "Local Dev Corp").first()
-            if not org:
-                org = Organization(name="Local Dev Corp")
-                db.add(org)
+    if settings.ENVIRONMENT != "testing":
+        # Auto-seed default developer credentials for easy local development
+        from app.core.database import SessionLocal
+        from app.models.user import User, Organization
+        from app.auth.security import get_password_hash
+        
+        db = SessionLocal()
+        try:
+            if not db.query(User).filter(User.email == "admin@local.test").first():
+                org = db.query(Organization).filter(Organization.name == "Local Dev Corp").first()
+                if not org:
+                    org = Organization(name="Local Dev Corp")
+                    db.add(org)
+                    db.commit()
+                    db.refresh(org)
+                
+                hashed_pwd = get_password_hash("Password123!")
+                user = User(
+                    email="admin@local.test",
+                    hashed_password=hashed_pwd,
+                    role="admin",
+                    organization_id=org.id,
+                    is_active=True
+                )
+                db.add(user)
                 db.commit()
-                db.refresh(org)
-            
-            hashed_pwd = get_password_hash("Password123!")
-            user = User(
-                email="admin@local.test",
-                hashed_password=hashed_pwd,
-                role="admin",
-                organization_id=org.id,
-                is_active=True
-            )
-            db.add(user)
-            db.commit()
-    except Exception as e:
-        print("Database startup seed failed:", e)
-    finally:
-        db.close()
+        except Exception as e:
+            print("Database startup seed failed:", e)
+        finally:
+            db.close()
     yield
 
 app = FastAPI(

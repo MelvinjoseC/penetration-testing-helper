@@ -1,9 +1,15 @@
+import os
+os.environ["ENVIRONMENT"] = "testing"
+
 import pytest
 from typing import Generator
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
+
+from app.core.config import settings
+settings.ENVIRONMENT = "testing"
 
 from app.main import app
 from app.core.database import Base, get_db
