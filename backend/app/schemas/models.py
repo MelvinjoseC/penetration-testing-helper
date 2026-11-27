@@ -137,6 +137,8 @@ class ScanResponse(BaseModel):
 class FindingUpdate(BaseModel):
     status: Optional[str] = Field(None, description="New, Confirmed, False Positive, Resolved, Risk Accepted")
     severity: Optional[str] = Field(None, description="Critical, High, Medium, Low, Info")
+    cvss: Optional[float] = None
+    cvss_vector: Optional[str] = None
     remediation: Optional[str] = None
     technical_details: Optional[str] = None
 
@@ -176,6 +178,7 @@ class FindingResponse(BaseModel):
     cwe: Optional[str] = None
     owasp_category: Optional[str] = None
     cvss: Optional[float] = None
+    cvss_vector: Optional[str] = None
     remediation: Optional[str] = None
     scanner: str
     status: str

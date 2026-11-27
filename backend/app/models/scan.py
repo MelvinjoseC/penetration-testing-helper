@@ -55,6 +55,7 @@ class Finding(Base, TimeStampedUUIDModel):
     cwe: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)  # e.g., CWE-200
     owasp_category: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)  # e.g., A01:2021-Broken Access Control
     cvss: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    cvss_vector: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)  # e.g., CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H
     remediation: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     
     scanner: Mapped[str] = mapped_column(String(100), nullable=False)
