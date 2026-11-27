@@ -9,8 +9,7 @@ from app.core.database import SessionLocal
 from app.models.scan import Scan, Finding
 from app.models.engagement import Engagement, Scope, Asset
 from app.core.scope import ScopeService
-from app.scanners.http_tls_scanner import HttpTlsScannerPlugin
-from app.scanners.passive_dns_scanner import PassiveDnsScannerPlugin
+from app.scanners.registry import ScannerRegistry
 
 logger = logging.getLogger(__name__)
 
@@ -111,12 +110,8 @@ def run_scan(scan_id_str: str) -> str:
             db.commit()
             db.refresh(asset)
 
-        # 6. Profile routing: select active scanner plugins
-        if scan.profile == "passive":
-            plugins = [PassiveDnsScannerPlugin()]
-        else:
-            # Safe profile runs both passive DNS/SPF/DMARC and safe HTTP/TLS header inspections
-            plugins = [HttpTlsScannerPlugin(), PassiveDnsScannerPlugin()]
+        # 6. Profile routing: dynamically discover and select active scanner plugins
+        plugins = ScannerRegistry.get_plugins_for_profile(scan.profile)
 
         for scanner in plugins:
             try:
