@@ -1,6 +1,6 @@
 import uuid
 from typing import Optional
-from sqlalchemy import String, ForeignKey, Float, JSON, Text
+from sqlalchemy import String, ForeignKey, Float, JSON, Text, DateTime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base, TimeStampedUUIDModel
 
@@ -13,7 +13,9 @@ class Scan(Base, TimeStampedUUIDModel):
     )
     target: Mapped[str] = mapped_column(String(255), nullable=False)
     profile: Mapped[str] = mapped_column(String(50), default="safe", nullable=False)  # passive, safe
-    status: Mapped[str] = mapped_column(String(50), default="pending", nullable=False)  # pending, running, completed, failed
+    status: Mapped[str] = mapped_column(String(50), default="pending", nullable=False)  # pending, running, completed, failed, scheduled
+    scheduled_at: Mapped[Optional[DateTime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    cron_expression: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
 
     # Relationships
     engagement: Mapped["Engagement"] = relationship("Engagement", back_populates="scans")

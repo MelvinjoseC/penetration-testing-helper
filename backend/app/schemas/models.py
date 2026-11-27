@@ -104,6 +104,8 @@ class ScanCreate(BaseModel):
     engagement_id: uuid.UUID
     target: str = Field(..., min_length=1, max_length=2048, description="The domain, URL, or IP to scan")
     profile: str = Field("safe", description="safe, passive")
+    scheduled_at: Optional[datetime] = None
+    cron_expression: Optional[str] = None
 
     @field_validator("profile")
     @classmethod
@@ -128,6 +130,8 @@ class ScanResponse(BaseModel):
     target: str
     profile: str
     status: str
+    scheduled_at: Optional[datetime] = None
+    cron_expression: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 

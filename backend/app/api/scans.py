@@ -52,19 +52,23 @@ def trigger_scan(
             detail=f"Target '{scan_in.target}' is outside the authorized scope or explicitly excluded."
         )
 
-    # 2. Create the Scan record
+    # 2. Create the Scan record (immediate or scheduled)
+    is_scheduled = scan_in.scheduled_at is not None
     scan = Scan(
         engagement_id=engagement.id,
         target=scan_in.target,
         profile=scan_in.profile,
-        status="pending"
+        status="scheduled" if is_scheduled else "pending",
+        scheduled_at=scan_in.scheduled_at,
+        cron_expression=scan_in.cron_expression
     )
     db.add(scan)
     db.commit()
     db.refresh(scan)
 
-    # 3. Queue the task to Redis/Celery worker
-    run_scan.delay(str(scan.id))
+    # 3. Queue the task to Redis/Celery worker if immediate
+    if not is_scheduled:
+        run_scan.delay(str(scan.id))
 
     # Audit log
     ip_address = request.client.host if request.client else None
@@ -72,14 +76,15 @@ def trigger_scan(
         db=db,
         organization_id=current_user.organization_id,
         user_id=current_user.id,
-        action="SCAN_START",
+        action="SCAN_SCHEDULE" if is_scheduled else "SCAN_START",
         target=str(scan.id),
         ip_address=ip_address,
         user_agent=request.headers.get("user-agent"),
         details={
             "target": scan.target,
             "profile": scan.profile,
-            "engagement_id": str(engagement.id)
+            "engagement_id": str(engagement.id),
+            "is_scheduled": is_scheduled
         }
     )
 
@@ -102,6 +107,20 @@ def list_scans(
         query = query.filter(Scan.engagement_id == engagement_id)
         
     return query.all()
+
+@router.get("/scheduled", response_model=List[ScanResponse])
+def list_scheduled_scans(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+) -> Any:
+    """
+    List all pending scheduled scans for the tenant organization.
+    """
+    scans = db.query(Scan).join(Engagement).filter(
+        Engagement.organization_id == current_user.organization_id,
+        Scan.status == "scheduled"
+    ).all()
+    return scans
 
 @router.get("/{id}", response_model=ScanResponse)
 def get_scan(
